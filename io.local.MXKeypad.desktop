@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=MX Creative Keypad
+Comment=設定按鍵、圖示與翻頁動作
+Exec=mx-creative-keypad
+Icon=io.local.MXKeypad
+Terminal=false
+Categories=Settings;HardwareSettings;
+StartupNotify=true
