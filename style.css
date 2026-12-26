@@ -1,5 +1,5 @@
 window {background:#f3f5f7;color:#202934;font: 15px "Noto Sans CJK TC";}
-.shell {padding:24px 28px;}
+.shell {padding:24px 28px 18px;}
 .title {font:bold 25px "Ubuntu Sans",sans-serif;}
 .heading {font-weight:700;font-size:18px;}
 button,entry,dropdown>button {background:#fff;color:#202934;border:1px solid #d9dee4;border-radius:10px;box-shadow:none;padding:7px 12px;min-height:22px;}
@@ -20,7 +20,7 @@ button.primary:hover {background:#005549;}
 .nav:hover {background:#46515f;}
 .counter {color:#d1d7df;font-weight:bold;}
 .muted,.status {font-size:14px;color:#526273;}
-.status {border-top:1px solid #dce2e8;padding-top:13px;}
+.footer {border-top:1px solid #dce2e8;padding:14px 28px 20px;}
 .swatch {min-width:30px;min-height:30px;padding:0;border:0;color:white;font-weight:bold;}
 .swatch:hover {outline:2px solid #a2b9bb;outline-offset:2px;}
 .c0, .c0:hover {background:#175c56;}

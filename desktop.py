@@ -125,7 +125,7 @@ class Desktop:
         self.ready = False
         self.status(message)
 
-    def type_text(self, text):
+    def type_text(self, text, *, enter=False):
         self.require()
         if self.timer:
             GLib.source_remove(self.timer)
@@ -140,3 +140,9 @@ class Desktop:
             self.key(47,False)
         finally:
             self.key(29,False)
+        if enter:
+            # Give the target time to read the Wayland clipboard before Return.
+            import time
+            time.sleep(0.10)
+            self.key(28,True)
+            self.key(28,False)

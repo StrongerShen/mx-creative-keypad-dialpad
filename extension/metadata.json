@@ -1,0 +1,8 @@
+{
+  "uuid": "mx-creative@stronger.local",
+  "name": "MX Creative Keypad & Dialpad",
+  "description": "啟用已儲存的 Keypad 與 Dialpad 配置，從擴充功能設定或頂端列開啟編輯器。桌面輸入需另行授權。",
+  "shell-version": ["50"],
+  "version": 3,
+  "url": "https://github.com/StrongerShen/mx-creative-keypad-dialpad"
+}

@@ -64,4 +64,19 @@ class TestDialpad(unittest.TestCase):
         self.assertEqual([item.args for item in d.key.call_args_list],
                          [(29,True),(47,True),(47,False),(29,False)])
 
+    @patch("desktop.subprocess.run")
+    def test_optional_enter(self,run):
+        d=Desktop.__new__(Desktop)
+        d.ready=True
+        d.timer=None
+        d.key=Mock()
+        d.type_text("測試",enter=True)
+        self.assertEqual([item.args for item in d.key.call_args_list],
+                         [(29,True),(47,True),(47,False),(29,False),(28,True),(28,False)])
+        d.key.reset_mock()
+        run.side_effect=OSError()
+        with self.assertRaises(OSError):
+            d.type_text("測試",enter=True)
+        d.key.assert_not_called()
+
 if __name__=='__main__':unittest.main()

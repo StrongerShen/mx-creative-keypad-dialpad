@@ -47,7 +47,7 @@ def font(size):
     return ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc', size, index=3)
 
 @lru_cache(maxsize=128)
-def render(name,icon,color,image,**unused):
+def render(name,icon,color,image,action=0,enter=False,**unused):
     bg=COLORS[color]
     im=Image.new('RGB',(354,354),bg)
     d=ImageDraw.Draw(im)
@@ -88,6 +88,16 @@ def render(name,icon,color,image,**unused):
             b=d.textbbox((0,0),name,font=font(size))
             if b[2]-b[0]<324: break
         d.text(((354-b[0]-b[2])/2,(548 if icon else 354)/2-(b[1]+b[3])/2),name,font=font(size),fill=white)
+    if action==7 and enter is True:
+        if icon:
+            art=im.resize((282,282),Image.Resampling.LANCZOS)
+            im.paste(bg,(0,0,354,354))
+            im.paste(art,(36,0))
+        else:
+            im.paste(im.crop((0,36,354,354)),(0,0))
+            im.paste(bg,(0,318,354,354))
+        d.rounded_rectangle((94,274,260,337),radius=19,fill=white)
+        d.text((177,303),'Enter',anchor='mm',font=font(46),fill=bg)
     out=io.BytesIO()
     im.resize((118,118),Image.Resampling.LANCZOS).save(out,'JPEG',quality=92)
     return out.getvalue()
