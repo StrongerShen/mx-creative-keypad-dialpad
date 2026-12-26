@@ -105,7 +105,7 @@ GTK 介面測試需要桌面工作階段。GNOME 擴充功能的整數版本與�
 
 ## 版權與授權
 
-© 2026 StrongerShen · [MIT License](LICENSE)
+© 2026 Stronger Shen · [MIT License](LICENSE)
 
 製作標語 **MIT - Made In Taiwan → Make Innovation Tech.**
 

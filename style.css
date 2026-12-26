@@ -36,3 +36,5 @@ stackswitcher button {padding:7px 30px;}
 stackswitcher button:checked {background:#243446;color:white;}
 .version {font-size:13px;font-weight:600;color:#385064;}
 .credit {font-size:13px;color:#006e60;}
+.credit-link link, .credit-link link:visited {color:#006e60;text-decoration:underline;}
+.credit-link link:hover {color:#004b42;}

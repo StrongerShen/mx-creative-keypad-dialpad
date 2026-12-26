@@ -69,3 +69,10 @@ class StatusTests(unittest.TestCase):
         w.action.set_selected(0)
         w.action.set_selected(7)
         self.assertFalse(w.enter.get_active())
+
+    def test_credit_link(self):
+        credit=self.w.status.get_next_sibling().get_last_child()
+        self.assertEqual(credit.get_text(), self.main.CREDIT)
+        self.assertTrue(credit.get_use_markup())
+        self.assertIn('href="https://mit.com.tw"', credit.get_label())
+        self.assertIn('MIT</b></a> - Made In Taiwan', credit.get_label())

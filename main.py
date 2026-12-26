@@ -9,7 +9,8 @@ from pathlib import Path
 from model import BIN,ROOT,CONFIG,COLORS,ACTIONS,ICONS,key,defaults,save,render,upload,validate
 
 VERSION='1.0.0'
-COPYRIGHT='© 2026 StrongerShen'
+COPYRIGHT='© 2026 Stronger Shen'
+CREDIT_URL='https://mit.com.tw'
 CREDIT='MIT - Made In Taiwan → Make Innovation Tech.'
 
 def box(vertical=False,gap=10,style=None):
@@ -140,6 +141,10 @@ class Editor(Gtk.ApplicationWindow):
         credits=box(True,2)
         for text,style in [(f'v{VERSION}   ·   {COPYRIGHT}','version'),(CREDIT,'credit')]:
             item=label(text,style)
+            if style=='credit':
+                suffix=GLib.markup_escape_text(text.removeprefix('MIT'))
+                item.set_markup(f'<a href="{CREDIT_URL}" title="{CREDIT_URL}"><b>MIT</b></a>{suffix}')
+                item.add_css_class('credit-link')
             item.set_xalign(1)
             credits.append(item)
         add(footer,self.status,credits)
