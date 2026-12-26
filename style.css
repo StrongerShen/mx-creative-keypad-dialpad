@@ -31,3 +31,6 @@ button.primary:hover {background:#005549;}
 .c5, .c5:hover {background:#776022;}
 .c6, .c6:hover {background:#3c643b;}
 .c7, .c7:hover {background:#384253;}
+.feedback {background:#e2f3ed;color:#145447;border-radius:12px;padding:16px;font-weight:bold;}
+stackswitcher button {padding:7px 30px;}
+stackswitcher button:checked {background:#243446;color:white;}

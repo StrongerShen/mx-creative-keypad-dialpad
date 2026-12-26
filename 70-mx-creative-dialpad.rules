@@ -1,0 +1,1 @@
+SUBSYSTEM=="input", KERNEL=="event*", KERNELS=="0005:046D:BC00.*", TAG+="uaccess"

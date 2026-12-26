@@ -1,6 +1,6 @@
-# MX Creative Keypad for Linux
+# MX Creative Keypad & Dialpad for Linux
 
-繁體中文 GTK 4 設定工具，支援 Logitech MX Creative Keypad（USB 046d:c354）的九格 LCD、按鍵動作與左右翻頁。以 [LogiLinux](https://github.com/logilinux/logilinux) 讀取按鍵並上傳圖片。非 Logitech 官方軟體，僅支援 Keypad。
+繁體中文 GTK 4 設定工具，支援 Logitech MX Creative Keypad（USB 046d:c354）的九格 LCD、按鍵動作與左右翻頁。以 [LogiLinux](https://github.com/logilinux/logilinux) 讀取按鍵並上傳圖片。另以 Linux evdev 支援藍牙 MX Creative Dialpad（046d:bc00）。本專案為社群工具。
 
 ![預設九格 LCD 配置](preview.png)
 
@@ -9,19 +9,20 @@
 開發環境為 Ubuntu 26.04 GNOME Wayland。需 GTK 4.10 以上。下列步驟會將 LogiLinux 固定在已測試的版本，並在專案內建置兩個必要工具。
 
 ```bash
-sudo apt install git build-essential cmake libjpeg-dev libgif-dev python3-gi gir1.2-gtk-4.0 python3-pil fonts-noto-cjk wireplumber
-git clone https://github.com/StrongerShen/mx-creative-keypad.git
-cd mx-creative-keypad
+sudo apt install git build-essential cmake libjpeg-dev libgif-dev python3-gi gir1.2-gtk-4.0 python3-pil fonts-noto-cjk wireplumber wl-clipboard
+git clone https://github.com/StrongerShen/mx-creative-keypad-dialpad.git
+cd mx-creative-keypad-dialpad
 git clone https://github.com/logilinux/logilinux.git .deps/logilinux
 git -C .deps/logilinux checkout --detach d621d564bbcd888e27579cdc8ab22f30c9307e72
 cmake -S .deps/logilinux -B .deps/build
 cmake --build .deps/build --target keypad-monitor keypad-set-image -j 2
 ```
 
-若目前帳號無法讀寫 Keypad，請安裝裝置規則，然後拔插 Keypad。
+安裝兩款裝置的存取規則後，重新插拔 Keypad，並重新連接藍牙 Dialpad。
 
 ```bash
 sudo install -m644 70-mx-creative-keypad.rules /etc/udev/rules.d/
+sudo install -m644 70-mx-creative-dialpad.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules
 ```
 
@@ -33,6 +34,16 @@ sudo udevadm control --reload-rules
 ```
 
 ## 使用方式
+
+### Dialpad
+
+「Dialpad」分頁可指定四鍵單按、大旋鈕與小滾輪，以及按住各鍵再旋轉的八種組合。預設大旋鈕調整音量、小滾輪垂直捲動。左上鍵靜音，右上鍵切換程式，下方兩鍵切換 Keypad 頁面。組合動作以最後按住的鍵為準，放開不會再執行單按。設定另存於 `~/.config/mx-keypad/dialpad.json`。
+
+「授權桌面輸入」透過 XDG Desktop Portal 要求鍵盤與指標權限，供捲動、Alt+Tab 和瀏覽器導覽使用。不要求畫面擷取。可隨時結束授權。未授權仍可使用音量與 Keypad 翻頁。啟用時程式會獨占 Dialpad，停止時恢復桌面預設行為。編輯模式可查看輸入回饋。
+
+### Keypad
+
+「按下時」選擇「輸入按鍵文字」，點選上方「授權桌面輸入」，再啟用。按實體鍵會以 wl-copy 更新剪貼簿，透過 Ctrl+V 貼到目前的文字游標位置，不送出 Enter。適用於支援 Ctrl+V 的 Wayland 應用程式。終端機等使用其他貼上快捷鍵的程式可能不適用。每次重新開啟程式後需重新授權。
 
 開啟時進入編輯模式。按實體鍵或點擊預覽格即可編輯。預覽中的左右鍵和實體翻頁鍵都會循環切頁。圖片使用本機檔案路徑，若只想顯示圖案，請清空文字。變更原圖後請重新啟動程式。
 

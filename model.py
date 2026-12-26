@@ -11,7 +11,7 @@ if not (BIN/'keypad-monitor').is_file():
 CONFIG = Path(os.getenv('XDG_CONFIG_HOME') or Path.home()/'.config')/'mx-keypad/settings.json'
 COLORS = ['#175c56','#245286','#564395','#913967','#984629','#776022','#3c643b','#384253']
 ICONS = ['純文字','終端機','資料夾','地球','文件','計算機','調整','音量減','靜音','音量加','圖片']
-ACTIONS = ['無動作','開啟程式','開啟網站','執行指令','降低音量','靜音切換','提高音量']
+ACTIONS = ['無動作','開啟程式','開啟網站','執行指令','降低音量','靜音切換','提高音量','輸入按鍵文字']
 def key(name='',icon=0,color=7,action=0,value='',image=''):
     return dict(name=name,icon=icon,color=color,action=action,value=value,image=image)
 
@@ -37,7 +37,9 @@ def validate(k):
     if a==3:
         args=shlex.split(v)
         if not args or not shutil.which(args[0]): raise ValueError('找不到執行檔，請確認指令或完整路徑')
-    if a>=4 and not shutil.which('wpctl'): raise ValueError('未安裝 wpctl')
+    if a==7 and not k['name']: raise ValueError('請輸入按鍵文字')
+    if a==7 and not shutil.which('wl-copy'): raise ValueError('請安裝 wl-clipboard')
+    if 4<=a<=6 and not shutil.which('wpctl'): raise ValueError('未安裝 wpctl')
     if k['icon']==10 and not Path(k['image']).is_file(): raise ValueError('請選取圖片')
 
 @lru_cache(maxsize=64)

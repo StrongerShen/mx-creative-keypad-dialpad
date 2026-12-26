@@ -1,5 +1,7 @@
 #!/usr/bin/python3
 import gi
+from dialpad import Actions, Reader, DEFAULT, BUTTONS, TAPS, TURNS
+from desktop import Desktop
 gi.require_version('Gtk','4.0')
 from gi.repository import Gtk,Gdk,Gio,GLib
 import json, threading, subprocess, shlex, copy, os
@@ -34,7 +36,7 @@ def texture(data):
 
 class Editor(Gtk.ApplicationWindow):
     def __init__(self,app):
-        super().__init__(application=app,title='MX Creative Keypad',default_width=952,default_height=740)
+        super().__init__(application=app,title='MX Creative Keypad & Dialpad',default_width=1020,default_height=795)
         css=Gtk.CssProvider()
         css.load_from_path(str(ROOT/'style.css'))
         Gtk.StyleContext.add_provider_for_display(self.get_display(),css,800)
@@ -55,12 +57,22 @@ class Editor(Gtk.ApplicationWindow):
         scroll=Gtk.ScrolledWindow()
         scroll.set_child(shell)
         self.set_child(scroll)
-        self.device=label('檢查連線中','badge')
+        self.device=label('Keypad','badge')
+        self.dial_badge=label('Dialpad','badge')
+        self.dial_file=CONFIG.with_name('dialpad.json')
+        self.mapping=json.loads(self.dial_file.read_text()) if self.dial_file.exists() else copy.deepcopy(DEFAULT)
+        self.reader=Reader(self.gesture,self.dial_lost)
+        self.desktop=Desktop(self.desktop_status)
+        self.actions=Actions(self.desktop,self.dial_page)
         self.mode=button('儲存並啟用',self.toggle,'primary')
         self.store=button('儲存',self.persist)
-        add(shell,add(box(),label('MX Creative Keypad','title'),self.device,spacer(),self.store,self.mode))
+        add(shell,add(box(),label('MX Creative Keypad & Dialpad','title'),self.device,self.dial_badge,spacer(),self.store,self.mode))
         body=box(False,22)
-        shell.append(body)
+        self.stack=Gtk.Stack()
+        switch=Gtk.StackSwitcher(stack=self.stack,halign=Gtk.Align.CENTER)
+        self.stack.add_titled(body,'keys','Keypad   ·   九宮格')
+        self.stack.add_titled(self.dial_view(),'dial','Dialpad   ·   旋鈕與按鍵')
+        add(shell,add(box(),switch,spacer(),self.permission),self.stack)
         left=box(True,16,'left')
         left.set_hexpand(True)
         left.set_halign(Gtk.Align.CENTER)
@@ -119,6 +131,82 @@ class Editor(Gtk.ApplicationWindow):
         self.check()
         GLib.timeout_add_seconds(2,self.check)
 
+    def dial_view(self):
+        view=box(True,14,'panel')
+        self.permission=button('授權桌面輸入',self.desktop.start)
+        add(view,add(box(),label('旋鈕與按鍵','heading'),spacer()),
+            label('捲動、瀏覽器導覽與切換程式需授權鍵盤及指標。音量與翻頁不需要授權。','muted'))
+        self.matrix=grid=Gtk.Grid(column_spacing=18,row_spacing=12,hexpand=True)
+        for col,text in enumerate(('操作方式','單按','大旋鈕','小滾輪')):
+            grid.attach(label(text,'field'),col,0,1,1)
+        for row,name in enumerate(['直接旋轉']+BUTTONS):
+            grid.attach(label(name if not row else name+' 鍵','heading'),0,row+1,1,1)
+            for col,group in enumerate(('tap','dial','wheel'),1):
+                if row==0 and col==1:
+                    grid.attach(label('—','muted'),col,1,1,1)
+                    continue
+                index=row-1 if col==1 else row
+                choices=TAPS if col==1 else TURNS
+                dd=Gtk.DropDown.new_from_strings(list(choices.values()))
+                dd.set_hexpand(True)
+                dd.set_selected(list(choices).index(self.mapping[group][index]))
+                dd.connect('notify::selected',self.remap,group,index,list(choices))
+                grid.attach(dd,col,row+1,1,1)
+        self.feedback=label('等待操作','feedback')
+        add(view,grid,Gtk.Separator(margin_top=6),
+            label('按住任一鍵再旋轉，即執行該列的旋鈕動作。放開後不會再觸發單按。','muted'),
+            self.feedback,label('啟用時由本程式接管 Dialpad。停止後恢復系統預設行為。','muted'))
+        return view
+
+    def remap(self,dropdown,_,group,index,choices):
+        self.mapping[group][index]=choices[dropdown.get_selected()]
+        self.mark()
+
+    def desktop_status(self,text):
+        print(text,flush=True)
+        self.permission.set_label('結束桌面授權' if self.desktop.ready else '授權桌面輸入')
+        self.msg(text)
+
+    def dial_page(self,step):
+        if not self.path:raise RuntimeError('Keypad 尚未連線')
+        self.turn(step)
+
+    def gesture(self,group,index,delta):
+        action=self.mapping[group][index]
+        if group=='tap':
+            desc=BUTTONS[index]+' 鍵'
+        else:
+            desc=(BUTTONS[index-1]+' ＋ ' if index else '')
+            desc+=('大旋鈕 '+('順時針' if delta>0 else '逆時針') if group=='dial'
+                   else '小滾輪 '+('向上' if delta>0 else '向下'))
+        text=desc+'   →   '+(TAPS if group=='tap' else TURNS)[action]
+        self.feedback.set_text(text)
+        if self.running and self.reader.grabbed:
+            try:
+                self.actions.run(action,delta)
+                self.msg(text)
+            except Exception as e:
+                self.msg(str(e))
+
+    def dial_lost(self):
+        self.dial_badge.set_text('Dialpad 離線')
+        self.dial_badge.remove_css_class('online')
+        if self.running and not self.path:self.state(False)
+        self.msg('Dialpad 已斷線')
+
+    def check_dial(self):
+        if self.reader.fd is not None:return
+        try:
+            if self.reader.connect():
+                if self.running:self.reader.grab(True)
+                self.dial_badge.set_text('● Dialpad')
+                self.dial_badge.add_css_class('online')
+            else:self.dial_badge.set_text('Dialpad 離線')
+        except OSError as e:
+            self.reader.close()
+            self.dial_badge.set_text('Dialpad 無法使用')
+            self.msg(str(e))
+
     @property
     def current(self):return self.pages[self.page][self.index]
 
@@ -168,7 +256,7 @@ class Editor(Gtk.ApplicationWindow):
         self.program.set_visible(a==1)
         self.value.set_visible(a in (2,3))
         self.value.set_placeholder_text('https://…' if a==2 else '例如 gnome-terminal')
-        self.help.set_text(['只顯示圖示和文字','可搜尋已安裝的桌面程式','使用預設瀏覽器開啟','直接執行程式與參數，不解析 Shell 語法。請只使用信任的指令。','預設輸出音量降低 5%','切換預設輸出的靜音狀態','預設輸出音量提高 5%，上限 100%'][a])
+        self.help.set_text(['只顯示圖示和文字','可搜尋已安裝的桌面程式','使用預設瀏覽器開啟','直接執行程式與參數，不解析 Shell 語法。請只使用信任的指令。','預設輸出音量降低 5%','切換預設輸出的靜音狀態','預設輸出音量提高 5%，上限 100%','使用剪貼簿貼到游標位置，不送出 Enter。請先授權桌面輸入。'][a])
         self.file.set_tooltip_text(k['image'] or 'PNG、JPEG、WebP')
 
     def change(self,widget,*args):
@@ -239,10 +327,14 @@ class Editor(Gtk.ApplicationWindow):
         if self.busy or len(self.pages)<2:return
         self.page=(self.page+delta)%len(self.pages)
         self.redraw()
-        if self.running:self.sync()
+        if self.running and self.path:self.sync()
 
     def persist(self):
-        try:save(self.pages)
+        try:
+            save(self.pages)
+            tmp=self.dial_file.with_suffix('.tmp')
+            tmp.write_text(json.dumps(self.mapping,indent=2))
+            tmp.replace(self.dial_file)
         except OSError as e:
             self.msg(str(e))
             return False
@@ -252,6 +344,12 @@ class Editor(Gtk.ApplicationWindow):
         return True
 
     def state(self,active):
+        try:self.reader.grab(active)
+        except OSError as e:
+            self.reader.close()
+            self.msg('無法接管 Dialpad · '+str(e))
+            if active:return False
+        self.matrix.set_sensitive(not active)
         self.running=active
         self.panel.set_sensitive(not active)
         self.plus.set_sensitive(not active)
@@ -260,16 +358,18 @@ class Editor(Gtk.ApplicationWindow):
         self.mode.set_label('停止並編輯' if active else '儲存並啟用')
         self.hint.set_text('執行中 · 請保持視窗開啟，可最小化' if active else '編輯中 · 按實體鍵可選取格子')
 
+        return True
+
     def toggle(self):
         if self.running:
             self.state(False)
             self.msg('已停止執行，LCD 保留上次畫面')
             return
-        if not self.path:
-            self.msg('請先連接 Keypad，離線時仍可儲存設定')
+        if not self.path and self.reader.fd is None:
+            self.msg('請先連接 Keypad 或 Dialpad，離線時仍可儲存設定')
             return
         try:
-            for p,page in enumerate(self.pages):
+            for p,page in enumerate(self.pages if self.path else []):
                 for i,k in enumerate(page):
                     validate(k)
                     if k['action']==1 and k['value'] not in self.apps:raise ValueError('請重新選取程式')
@@ -279,9 +379,9 @@ class Editor(Gtk.ApplicationWindow):
             self.redraw()
             self.msg(f'第 {p+1} 頁，按鍵 {i+1} · {e}')
             return
-        if self.persist():
-            self.state(True)
-            self.sync()
+        if self.persist() and self.state(True):
+            if self.path:self.sync()
+            else:self.msg('Dialpad 已啟用')
 
     def sync(self):
         self.busy=True
@@ -291,8 +391,8 @@ class Editor(Gtk.ApplicationWindow):
         def finish(error):
             self.busy=False
             self.mode.set_sensitive(True)
-            if error or not self.path:self.state(False)
-            self.msg(error or ('LCD 已更新 · 按實體鍵執行動作，左右鍵翻頁' if self.running else '連線中斷，請重新啟用'))
+            if error or (not self.path and self.reader.fd is None):self.state(False)
+            self.msg(error or ('LCD 已更新 · 按實體鍵執行動作，左右鍵翻頁' if self.running and self.path else 'Keypad 連線中斷'))
         def work():
             try:upload(keys)
             except Exception as e:GLib.idle_add(finish,str(e))
@@ -315,6 +415,7 @@ class Editor(Gtk.ApplicationWindow):
             if a==1:self.apps[v].launch([],None)
             elif a==2:Gio.AppInfo.launch_default_for_uri(v,None)
             elif a==3:GLib.spawn_async(shlex.split(v),flags=GLib.SpawnFlags.SEARCH_PATH)
+            elif a==7:self.desktop.type_text(k['name'])
             elif a>=4:
                 args=[['set-volume','@DEFAULT_AUDIO_SINK@','5%-'],['set-mute','@DEFAULT_AUDIO_SINK@','toggle'],['set-volume','-l','1.0','@DEFAULT_AUDIO_SINK@','5%+']][a-4]
                 subprocess.run(['wpctl',*args],check=True,timeout=2)
@@ -327,12 +428,13 @@ class Editor(Gtk.ApplicationWindow):
 
     def check(self):
         if self.closed:return False
+        self.check_dial()
         if self.monitor and self.monitor.poll() is None and Path(self.path).exists():return True
         if self.monitor:
             self.stop()
-            self.state(False)
-            self.msg('連線中斷，重新連接後請再次啟用')
-        self.device.set_text('離線')
+            if self.reader.fd is None:self.state(False)
+            self.msg('Keypad 已斷線')
+        self.device.set_text('Keypad 離線')
         self.device.remove_css_class('online')
         try:
             for node in Path('/sys/class/hidraw').glob('hidraw*'):
@@ -343,7 +445,8 @@ class Editor(Gtk.ApplicationWindow):
                     continue
                 proc=subprocess.Popen([BIN/'keypad-monitor','--json','--device',path],stdout=subprocess.PIPE,text=True)
                 self.path,self.monitor=path,proc
-                self.device.set_text('●  已連線')
+                self.device.set_text('● Keypad')
+                if self.running and not self.busy:self.sync()
                 self.device.add_css_class('online')
                 def read():
                     for line in proc.stdout:
@@ -368,10 +471,21 @@ class Editor(Gtk.ApplicationWindow):
             self.ask('要儲存變更後再關閉嗎？',['取消','捨棄','儲存'],finish)
             return True
         self.closed=True
+        self.reader.close()
+        self.desktop.close()
         self.stop()
         return False
 
 if __name__=='__main__':
     app=Gtk.Application(application_id='io.local.MXKeypad')
-    app.connect('activate',lambda a:(a.get_active_window() or Editor(a)).present())
+    def activate(a):
+        w=a.get_active_window()
+        if not w:
+            w=Editor(a)
+            if os.environ.get('MX_START_ACTIVE')=='1':
+                if os.environ.get('MX_START_PAGE')=='2' and len(w.pages)>1:w.turn(1)
+                w.toggle()
+                if w.running:GLib.timeout_add(900,w.desktop.start)
+        w.present()
+    app.connect('activate',activate)
     app.run()

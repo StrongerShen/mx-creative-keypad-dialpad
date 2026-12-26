@@ -36,5 +36,6 @@ try:
     assert w.running and w.page==1
     w.toggle()
 finally:
+    w.reader.close()
     w.stop()
     w.destroy()
