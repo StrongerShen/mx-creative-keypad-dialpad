@@ -43,3 +43,7 @@ sudo udevadm control --reload-rules
 ## 實機測試
 
 關閉主程式後可執行 `/usr/bin/python3 smoke.py`。測試會使用暫存設定、模擬選鍵和翻頁，並覆寫實機 LCD。重新啟用主程式可恢復已儲存的畫面。若沒有建置 .deps/build/tools，程式也可使用上層目錄的 local/bin 內已編譯的 LogiLinux 工具。
+
+## 授權
+
+本專案採用 [MIT License](LICENSE)。
