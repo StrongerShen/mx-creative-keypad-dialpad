@@ -34,3 +34,5 @@ button.primary:hover {background:#005549;}
 .feedback {background:#e2f3ed;color:#145447;border-radius:12px;padding:16px;font-weight:bold;}
 stackswitcher button {padding:7px 30px;}
 stackswitcher button:checked {background:#243446;color:white;}
+.version {font-size:13px;font-weight:600;color:#385064;}
+.credit {font-size:13px;color:#006e60;}

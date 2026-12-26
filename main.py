@@ -8,6 +8,10 @@ import json, threading, subprocess, shlex, copy, os
 from pathlib import Path
 from model import BIN,ROOT,CONFIG,COLORS,ACTIONS,ICONS,key,defaults,save,render,upload,validate
 
+VERSION='1.0.0'
+COPYRIGHT='© 2026 StrongerShen'
+CREDIT='MIT - Made In Taiwan → Make Innovation Tech.'
+
 def box(vertical=False,gap=10,style=None):
     w=Gtk.Box(orientation=Gtk.Orientation.VERTICAL if vertical else Gtk.Orientation.HORIZONTAL,spacing=gap)
     if style: w.add_css_class(style)
@@ -131,8 +135,14 @@ class Editor(Gtk.ApplicationWindow):
         self.status=label('先選取按鍵，再編輯右側設定。啟用後會更新實體 LCD。','status')
         self.status.set_wrap(True)
         self.status.set_max_width_chars(80)
-        footer=box(True,0,"footer")
-        footer.append(self.status)
+        footer=box(False,18,"footer")
+        self.status.set_hexpand(True)
+        credits=box(True,2)
+        for text,style in [(f'v{VERSION}   ·   {COPYRIGHT}','version'),(CREDIT,'credit')]:
+            item=label(text,style)
+            item.set_xalign(1)
+            credits.append(item)
+        add(footer,self.status,credits)
         layout.append(footer)
         self.connect('close-request',self.close_request)
         self.redraw()
@@ -547,6 +557,9 @@ def command_line(app, command):
 
 
 if __name__=='__main__':
+    if sys.argv[1:]==['--version']:
+        print(f'MX Creative Keypad & Dialpad v{VERSION} · {COPYRIGHT}\n{CREDIT}')
+        raise SystemExit(0)
     app=Gtk.Application(application_id='io.local.MXKeypad',
                         flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
     app.connect('command-line',command_line)

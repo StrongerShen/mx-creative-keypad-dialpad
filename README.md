@@ -1,8 +1,35 @@
 # MX Creative Keypad & Dialpad for Linux
 
-繁體中文 GTK 4 設定工具，支援 Logitech MX Creative Keypad（USB 046d:c354）的九格 LCD、按鍵動作與左右翻頁。以 [LogiLinux](https://github.com/logilinux/logilinux) 讀取按鍵並上傳圖片。另以 Linux evdev 支援藍牙 MX Creative Dialpad（046d:bc00）。本專案為社群工具。
+**v1.0.0** · [MIT License](LICENSE) · 繁體中文 GTK 4 介面
 
-![預設九格 LCD 配置](preview.png)
+**MIT - Made In Taiwan → Make Innovation Tech.**
+
+在 Ubuntu 上設定 Logitech MX Creative Keypad 與 Dialpad。用九宮格啟動程式、貼上常用文字，再用旋鈕調整音量、捲動或切換應用程式。可單獨執行，也可透過 GNOME 擴充功能在登入後自動啟用。
+
+| 裝置 | 連線 | 支援功能 |
+| --- | --- | --- |
+| MX Creative Keypad | USB `046d:c354` | 九格 LCD、文字與圖片、程式、網站、指令、音量和多頁配置 |
+| MX Creative Dialpad | 藍牙 `046d:bc00` | 大旋鈕、小滾輪、四顆按鍵及八種按住再旋轉的組合 |
+
+## 第 2 頁示範 · 常用文字
+
+![Keypad 第二頁實際設定畫面，選取「按照建議」，前五顆文字鍵開啟貼上後按 Enter](docs/keypad-page-2.png)
+
+上圖是自訂範例。第 3 鍵會貼上「按照建議」，接著按一次 Enter。第 5 鍵的「GitHub 同步」也是一段文字，按下時不會執行 Git 指令。
+
+1. 若程式正在執行，點「停止並編輯」，切到第 2 頁並選取按鍵。
+2. 填入「按鍵文字」，將「按下時」設為「輸入按鍵文字」。
+3. 需要自動送出時才勾選「貼上後按 Enter」。九宮格預覽及實體 LCD 都會顯示 **Enter** 標記。
+4. 點「授權桌面輸入」並完成 GNOME 授權，再按「儲存並啟用」。將游標移到目標欄位後按實體鍵。
+
+**預設不按 Enter。** 勾選後，即使目標程式不支援 Ctrl+V，也可能收到 Enter。建議先在空白文字文件測試。
+
+<details>
+<summary>查看第 1 頁預設 LCD 配置</summary>
+
+![第一頁的程式、網站與音量按鍵](preview.png)
+
+</details>
 
 ## Ubuntu 安裝
 
@@ -53,18 +80,33 @@ sudo udevadm control --reload-rules
 
 ### Keypad
 
-「按下時」選擇「輸入按鍵文字」，點選上方「授權桌面輸入」，再啟用。按實體鍵會以 wl-copy 更新剪貼簿，透過 Ctrl+V 貼到目前的文字游標位置，預設不送出 Enter。每顆文字鍵可獨立勾選「貼上後按 Enter」，預覽與實體 LCD 會顯示 Enter 標記。勾選後會模擬 Enter，可能直接送出訊息，即使目標程式不支援貼上也會按 Enter。適用於支援 Ctrl+V 的 Wayland 應用程式。終端機等使用其他貼上快捷鍵的程式可能不適用。每次重新開啟程式後需重新授權。
+文字輸入會透過 `wl-copy` 更新系統剪貼簿，再模擬 Ctrl+V。使用其他貼上快捷鍵的終端機可能不適用。每次重新啟動背景程式後需重新授權。
 
-開啟時進入編輯模式。按實體鍵或點擊預覽格即可編輯。預覽中的左右鍵和實體翻頁鍵都會循環切頁。圖片使用本機檔案路徑，若只想顯示圖案，請清空文字。變更原圖後請重新啟動程式。
+獨立啟動時進入編輯模式。按實體鍵或點擊預覽格即可編輯。預覽中的左右鍵和實體翻頁鍵都會循環切頁。圖片使用本機檔案路徑，若只想顯示圖案，請清空文字。變更原圖後請重新啟動程式。
 
 「儲存」將所有頁面寫入 ~/.config/mx-keypad/settings.json（遵循 XDG_CONFIG_HOME）。「儲存並啟用」會同步目前頁面到 LCD，實體鍵開始執行動作。點擊預覽格只會選取。單獨啟動時請保持程式開啟，可最小化。中斷連線後請重新啟用。停止或關閉不清除 LCD。
 
 自訂指令使用一般使用者權限，透過 PATH 尋找程式並分隔引數。請使用可信任的程式，腳本請填完整路徑。第一頁「網頁」預設開啟 Google，啟用前可自行修改。
 
-## 實機測試
+## 版本與測試
+
+在設定視窗右下角查看版本、版權與製作標語，也可以執行以下指令。
+
+```bash
+./main.py --version
+/usr/bin/python3 -m unittest -v
+```
+
+GTK 介面測試需要桌面工作階段。GNOME 擴充功能的整數版本與主程式版本分開管理。
+
+### 實機測試
 
 關閉主程式後可執行 `/usr/bin/python3 smoke.py`。測試會使用暫存設定、模擬選鍵和翻頁，並覆寫實機 LCD。重新啟用主程式可恢復已儲存的畫面。若沒有建置 .deps/build/tools，程式也可使用上層目錄的 local/bin 內已編譯的 LogiLinux 工具。
 
-## 授權
+## 版權與授權
 
-本專案採用 [MIT License](LICENSE)。
+© 2026 StrongerShen · [MIT License](LICENSE)
+
+製作標語 **MIT - Made In Taiwan → Make Innovation Tech.**
+
+本專案是獨立社群工具，透過 [LogiLinux](https://github.com/logilinux/logilinux) 控制 Keypad，並使用 Linux evdev 讀取 Dialpad。
