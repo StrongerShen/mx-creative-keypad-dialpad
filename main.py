@@ -157,7 +157,7 @@ class Editor(Gtk.ApplicationWindow):
     def dial_view(self):
         view=box(True,14,'panel')
         self.permission=button('授權桌面輸入',self.desktop.start)
-        self.permission.set_tooltip_text('GNOME 會顯示「遠端桌面」以授權模擬鍵盤與指標。本程式不擷取畫面。')
+        self.permission.set_tooltip_text('GNOME 會顯示「遠端桌面」以授權模擬鍵盤與指標。本程式不擷取畫面。系統允許時會記住授權，可隨時結束並忘記。')
         add(view,add(box(),label('旋鈕與按鍵','heading'),spacer()),
             label('捲動、瀏覽器導覽與切換程式需授權鍵盤及指標。音量與翻頁不需要授權。','muted'))
         self.matrix=grid=Gtk.Grid(column_spacing=18,row_spacing=12,hexpand=True)
@@ -188,7 +188,7 @@ class Editor(Gtk.ApplicationWindow):
 
     def desktop_status(self,text):
         print(text,flush=True)
-        self.permission.set_label('結束桌面授權' if self.desktop.ready else '授權桌面輸入')
+        self.permission.set_label(('結束並忘記授權' if self.desktop.persistent else '結束桌面授權') if self.desktop.ready else '授權桌面輸入')
         self.msg(text)
 
     def dial_page(self,step):
@@ -546,6 +546,7 @@ def command_line(app, command):
         return 0
     if window is None:
         window=Editor(app)
+        window.desktop.start(restore_only='--authorize' not in args)
     if '--background' in args:
         window.background=True
         if window.dirty:

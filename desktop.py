@@ -1,6 +1,8 @@
-"""User-approved XDG desktop portal session. No screen capture or persistence."""
+"""User-approved XDG desktop portal session. Optional portal-managed persistence, no screen capture."""
 from uuid import uuid4
 import subprocess
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 from gi.repository import Gio, GLib
 
 BUS = 'org.freedesktop.portal.Desktop'
@@ -13,6 +15,9 @@ V = GLib.Variant
 class Desktop:
     def __init__(self, status):
         self.status = status
+        self.token_path = Path(GLib.get_user_state_dir())/'mx-keypad'/'portal-token'
+        self.restore_token = None
+        self.persistent = False
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         self.session = self.request_id = self.signal = self.timer = None
         self.ready = False
@@ -21,11 +26,29 @@ class Desktop:
         return self.bus.call_sync(BUS, PATH, REMOTE, method, args, None,
                                   Gio.DBusCallFlags.NONE, 3000, None).unpack()
 
-    def start(self):
-        if self.ready or self.request_id:
-            self.close()
+    def save_token(self, token):
+        path = self.token_path
+        if not token:
+            path.unlink(missing_ok=True)
             return
-        self.status('請在桌面確認輸入授權')
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=path.parent, mode='w', delete=False) as f:
+            f.write(token)
+        Path(f.name).replace(path)
+
+    def start(self, restore_only=False):
+        if self.ready or self.request_id:
+            if not restore_only:
+                self.save_token(None)
+                self.close('已結束桌面輸入並清除本機授權記錄')
+            return
+        try:
+            self.restore_token = self.token_path.read_text().strip()
+        except OSError:
+            self.restore_token = None
+        if restore_only and not self.restore_token:
+            return
+        self.status('正在恢復桌面輸入授權' if self.restore_token else '請在桌面確認輸入授權')
         self.request('CreateSession', {'session_handle_token':V('s','s'+uuid4().hex)})
 
     def request(self, method, opts):
@@ -52,17 +75,28 @@ class Desktop:
         self.request_id = None
         code, result = params.unpack()
         if code:
+            if self.restore_token:self.save_token(None)
             self.close('未取得桌面輸入授權')
         elif method == 'CreateSession':
             self.session = result['session_handle']
             self.signal = bus.signal_subscribe(BUS,SESSION,'Closed',self.session,None,
                 Gio.DBusSignalFlags.NONE,lambda *_:self.close('桌面輸入授權已結束'))
-            self.request('SelectDevices', {'types':V('u',3)})
+            options = {'types':V('u',3), 'persist_mode':V('u',2)}
+            if self.restore_token:
+                options['restore_token'] = V('s',self.restore_token)
+            self.request('SelectDevices',options)
         elif method == 'SelectDevices':
             self.request('Start', {})
         elif result.get('devices',0) & 3 == 3:
             self.ready = True
-            self.status('已授權文字輸入、捲動與應用程式切換')
+            token = result.get('restore_token')
+            self.restore_token = None
+            try:
+                self.save_token(token)
+                self.persistent = bool(token)
+            except OSError:
+                self.persistent = False
+            self.status('已記住桌面輸入授權' if self.persistent else '桌面輸入僅本次有效，未取得可保存的授權')
         else:
             self.close('需要鍵盤與指標兩項授權')
 
